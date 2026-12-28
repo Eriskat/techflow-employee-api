@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: techflow-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: techflow
+      POSTGRES_USER: techflow_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U techflow_user -d techflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: .
+    container_name: techflow-api
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/techflow"
+      SPRING_DATASOURCE_USERNAME: techflow_user
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
